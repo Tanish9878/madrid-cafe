@@ -36,11 +36,16 @@ async function main() {
 
   const createdCategories = []
   for (const cat of categories) {
-    const category = await prisma.menuCategory.upsert({
+    let category = await prisma.menuCategory.findFirst({
       where: { name: cat.name },
-      update: {},
-      create: cat,
     })
+
+    if (!category) {
+      category = await prisma.menuCategory.create({
+        data: cat,
+      })
+    }
+
     createdCategories.push(category)
     console.log(`✅ Category created: ${category.name}`)
   }
@@ -84,19 +89,23 @@ async function main() {
   for (const item of menuItems) {
     const category = createdCategories.find(c => c.name === item.categoryName)
     if (category) {
-      await prisma.menuItem.upsert({
+      const existingItem = await prisma.menuItem.findFirst({
         where: { name: item.name },
-        update: {},
-        create: {
-          name: item.name,
-          description: item.description,
-          price: item.price,
-          categoryId: category.id,
-          isVeg: item.isVeg,
-          isAvailable: item.isAvailable,
-        },
       })
-      console.log(`✅ Menu item created: ${item.name}`)
+
+      if (!existingItem) {
+        await prisma.menuItem.create({
+          data: {
+            name: item.name,
+            description: item.description,
+            price: item.price,
+            categoryId: category.id,
+            isVeg: item.isVeg,
+            isAvailable: item.isAvailable,
+          },
+        })
+        console.log(`✅ Menu item created: ${item.name}`)
+      }
     }
   }
 
